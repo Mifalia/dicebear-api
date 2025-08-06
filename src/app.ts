@@ -9,6 +9,7 @@ import { Font } from './types.js';
 import { fileURLToPath } from 'url';
 import { promises as fs } from 'fs';
 import * as path from 'path';
+import { uptimeRoutes } from './infra/uptime-check.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -26,13 +27,19 @@ export const app = async () => {
     maxParamLength: 1024,
   });
 
+  // storing the uptime begining
+  const startTimestamp = Date.now();
+  app.decorate('startTime', startTimestamp);
+
   const fonts = JSON.parse(
-    await fs.readFile(path.join(__dirname, '../fonts/fonts.json'), 'utf-8')
+    await fs.readFile(path.join(__dirname, '../fonts/fonts.json'), 'utf-8'),
   ) as Font[];
 
   app.decorate('fonts', fonts);
 
   await app.register(cors);
+
+  await app.register(uptimeRoutes);
 
   await app.register(versionRoutes, { versions: await getVersions() });
 
